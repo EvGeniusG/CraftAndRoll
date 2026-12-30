@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using CraftAndRoll.Tests;
 using System.Linq;
 using CraftAndRoll;
 using static System.Math;
@@ -12,30 +12,12 @@ internal static partial class Program
         Check(Assembly.Valid(car,level),level.slug+" allowed build");
         var sim=new Trial(data,Track.For(level,car),car);
         var tape=adjusted==null && offset==0?new Replay(sim):null;
-        var fired=new HashSet<Cue>();
+        var driver=new TestPilot();
         var lab=level.IsLab?new Experiment(level,sim):null;
         int ticks=0;
         while(sim.Active && ticks<9100)
         {
-            double x=sim.pilot.x;
-            int ix=(int)Floor((x-Track.Begin+4.3)/Track.Step);
-            if(sim.Has(Part.Rotor))
-            {
-                double target=level.name=="Авиапочта" && x>57?2.95:level.IsLab?4.96:5;
-                bool hold=sim.pilot.y<target && sim.car.velocity.y<=1 && !(level.name=="Под потолком" && x>41 && x<68);
-                if(hold && !sim.lifting) sim.Fire(Part.Rotor);
-                if(!hold) sim.lifting=false;
-            }
-            if(ix>=0 && ix<level.segments.Length)
-            {
-                int lane=level.segments[ix].lane;
-                for(int j=0;j<2 && sim.lane!=lane;j++) sim.Shift(Sign(lane-sim.lane));
-            }
-            foreach(var cue in sim.cues)
-            {
-                if(!sim.Has(cue.action) || x<cue.x+(adjusted==null || adjusted==cue.action?offset:0) || !fired.Add(cue)) continue;
-                sim.Fire(cue.action);
-            }
+            driver.Input(sim,level,adjusted,offset);
             sim.Advance();
             lab?.Sample();
             tape?.Capture();

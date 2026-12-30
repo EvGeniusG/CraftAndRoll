@@ -116,7 +116,7 @@ namespace CraftAndRoll
                 game.Persist();
             }
             audioRig.Tick(game,paused);
-            if(!paused) game.host.store?.Invoke("restore","","");
+            if(!paused) game.host.store?.Invoke("resume","","");
         }
 
         void OnDisable()

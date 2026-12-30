@@ -1,3 +1,4 @@
+using CraftAndRoll.Tests;
 using System;
 using System.IO;
 using System.Linq;
@@ -16,8 +17,6 @@ internal static partial class Program
         checks++;
     }
 
-    sealed class Example { public Piece[] pieces { get; set; } }
-    sealed class Solutions { public Example[] campaign { get; set; } public Example[] lab { get; set; } }
     static Solutions examples;
 
     static void Main(string[] args)
@@ -43,6 +42,7 @@ internal static partial class Program
             }
             Check(car.Length==plan.start.Length,"complete lesson "+plan.name);
         }
+        PlayBuild();
         Models();
         Workshop();
         Persistence();
