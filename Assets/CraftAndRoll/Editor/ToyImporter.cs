@@ -54,7 +54,9 @@ namespace CraftAndRoll.Editor
                     renderer.lightProbeUsage=LightProbeUsage.Off;
                     renderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
                     renderer.motionVectorGenerationMode=MotionVectorGenerationMode.ForceNoMotion;
-                    if(draw.material!="paint") renderer.shadowCastingMode=ShadowCastingMode.Off;
+                    bool background=model.nodes[0].name=="bedroom" || model.nodes[0].name=="studio";
+                    if(background || draw.material!="paint") renderer.shadowCastingMode=ShadowCastingMode.Off;
+                    if(background) renderer.receiveShadows=false;
                 }
             }
             for(int i=0;i<parts.Length;i++)

@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: water
-  m_Shader: {fileID: 4800000, guid: 586040c688f7d5ba07ceb6933fe8ad52, type: 3}
+  m_Shader: {fileID: 4800000, guid: 8ca790535df961edcb22f69a03784d01, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
