@@ -1,0 +1,8 @@
+{
+  "name": "CraftAndRoll",
+  "rootNamespace": "CraftAndRoll",
+  "references": [
+    "CraftAndRoll.Core",
+    "UnityEngine.UI"
+  ]
+}

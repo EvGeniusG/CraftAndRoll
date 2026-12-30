@@ -136,3 +136,17 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Portable verification target lives outside Unity's generated solution.
+!/Tools/Verification/Verify.csproj
+/Tools/Verification/bin/
+/Tools/Verification/obj/
+/Artifacts/
+.DS_Store
+.vscode/
+.idea/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.env

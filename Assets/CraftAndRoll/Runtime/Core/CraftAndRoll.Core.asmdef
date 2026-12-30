@@ -1,0 +1,6 @@
+{
+  "name": "CraftAndRoll.Core",
+  "rootNamespace": "CraftAndRoll",
+  "references": [],
+  "noEngineReferences": true
+}

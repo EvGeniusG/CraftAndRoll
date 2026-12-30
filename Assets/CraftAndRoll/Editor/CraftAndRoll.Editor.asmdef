@@ -1,0 +1,12 @@
+{
+  "name": "CraftAndRoll.Editor",
+  "rootNamespace": "CraftAndRoll.Editor",
+  "references": [
+    "CraftAndRoll",
+    "CraftAndRoll.Core",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}
