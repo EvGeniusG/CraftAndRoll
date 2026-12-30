@@ -45,6 +45,8 @@ internal static partial class Program
         }
         Models();
         Workshop();
+        Persistence();
+        Mobile();
         Simulations(args);
         Console.WriteLine($"Passed {checks} checks.");
     }

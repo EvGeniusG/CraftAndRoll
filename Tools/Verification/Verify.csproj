@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/CraftAndRoll/Runtime/Core/**/*.cs" />
+    <Compile Include="../../Assets/CraftAndRoll/Runtime/Game/**/*.cs" />
+    <Compile Include="../../Assets/CraftAndRoll/Runtime/UI/**/*.cs" />
     <Compile Include="../../Assets/CraftAndRoll/Editor/BinaryModel.cs" />
   </ItemGroup>
 </Project>

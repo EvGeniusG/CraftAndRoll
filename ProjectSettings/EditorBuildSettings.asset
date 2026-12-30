@@ -4,6 +4,9 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/CraftAndRoll/Scenes/Workshop.unity
+    guid: 17aed8a5a0ec76f9c376cca33a35fd1c
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

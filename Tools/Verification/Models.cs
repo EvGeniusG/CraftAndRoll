@@ -1,11 +1,14 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using CraftAndRoll.Editor;
 
 internal static partial class Program
 {
     const string Assets="Assets/CraftAndRoll/Resources/";
+    static readonly HashSet<string> sprites=new HashSet<string>();
     static void Models()
     {
         int files=0,verts=0,tri=0;
@@ -59,7 +62,28 @@ internal static partial class Program
             if(id=="piston") Has("rodUnit");
         }
         foreach(var t in data.parts) Check(File.Exists(Assets+"Models/"+t.id+".glb"),t.id+" model");
-        foreach(var item in data.items.Values) Check(File.Exists(Assets+"Icons/"+item.icon+".png"),item.id+" icon");
+        var meta=File.ReadAllText(Assets+"Interface.png.meta").Replace("\r","");
+        var atlas=File.ReadAllBytes(Assets+"Interface.png");
+        int Size(int at)=>atlas[at]*16777216+atlas[at+1]*65536+atlas[at+2]*256+atlas[at+3];
+        int w=Size(16),h=Size(20);
+        var used=new bool[w*h];
+        foreach(Match match in Regex.Matches(meta,@"name: (\S+)\s+rect:\s+serializedVersion: 2\s+x: (\d+)\s+y: (\d+)\s+width: (\d+)\s+height: (\d+)"))
+        {
+            string key=match.Groups[1].Value;
+            Check(sprites.Add(key),"Duplicate sprite "+key);
+            int At(int i)=>int.Parse(match.Groups[i].Value);
+            int x=At(2),y=At(3),x1=x+At(4),y1=y+At(5);
+            Check(x1<=w && y1<=h && x1>x && y1>y,"Atlas bounds "+key);
+            for(int j=y;j<y1;j++) for(int i=x;i<x1;i++)
+            {
+                if(used[i+j*w]) throw new Exception("Atlas overlap "+key);
+                used[i+j*w]=true;
+            }
+        }
+        foreach(var item in data.items.Values) Check(sprites.Contains(item.icon),item.id+" icon");
+        foreach(var plan in data.plans) Check(sprites.Contains("plan-"+plan.slug),plan.slug+" thumbnail");
+        for(int i=0;i<data.uniforms.Length;i++) Check(sprites.Contains("style-"+i),"Style "+i);
+        Console.WriteLine($"UI {sprites.Count} sprites, {w}x{h} atlas");
         Console.WriteLine($"GLB {files} models, {verts} vertices, {tri} triangles");
     }
 }
