@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);CRAFT_VERIFY</DefineConstants>
     <LangVersion>9.0</LangVersion>
     <ImplicitUsings>disable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -12,6 +13,7 @@
     <Compile Include="../../Assets/CraftAndRoll/Runtime/UI/**/*.cs" />
     <Compile Include="../../Assets/CraftAndRoll/Editor/BinaryModel.cs" />
     <Compile Include="../../Assets/CraftAndRoll/Editor/PlayExport.cs" />
+    <Compile Include="../../Assets/CraftAndRoll/Editor/Solutions.cs" />
     <Compile Include="../../Assets/CraftAndRoll/Tests/TestPilot.cs" />
   </ItemGroup>
 </Project>

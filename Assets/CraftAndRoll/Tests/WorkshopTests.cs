@@ -25,6 +25,28 @@ namespace CraftAndRoll.Tests
         [Test] public void FirstRide() => BuildChecks.CheckFirstRide();
 
         [Test]
+        public void PlaytestRoundTripUsesAnIndependentProfile()
+        {
+            var level=data.campaign[0];
+            var selection=new Playtest {slug=level.slug,pieces=examples.campaign[0].pieces,
+                uniform=data.uniforms.Length-1,start=LaunchPoint.Drive,unlock=true};
+            var request=JsonUtility.FromJson<Playtest>(JsonUtility.ToJson(selection));
+            var personal=new Progress(data);
+            var practice=request.MakeProfile(data);
+            var g=new Session(practice,new Services(),null);
+            g.OpenTest(request);
+            Assert.AreEqual(Mode.Drive,g.mode);
+            Assert.AreEqual(data.campaign.Length,practice.Unlocked);
+            Assert.AreEqual(selection.uniform,g.D.uniform);
+            Assert.IsTrue(practice.data.items.Values.All(x=>practice.Quota(x)==x.limit));
+            Assert.IsTrue(g.Persist());
+            Assert.AreEqual(0,personal.Unlocked);
+            Assert.IsEmpty(personal.d.drafts);
+            Assert.IsFalse(personal.d.noAds);
+            Assert.IsEmpty(new Progress(data).d.drafts);
+        }
+
+        [Test]
         public void AllBlueprintsHaveValidIntermediateStates()
         {
             foreach(var level in data.plans)

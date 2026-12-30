@@ -20,7 +20,7 @@ namespace CraftAndRoll
         Pilot figure;
         Vehicle car;
         Workbench subject;
-        Piece[] model;
+        Piece[] model,fitGuide;
         int revision=-1,outfit=-1;
         Part? test;
         int? layer;
@@ -106,7 +106,8 @@ namespace CraftAndRoll
         {
             var next=preview??work.car;
             bool rebuild=model!=next || car==null || work.save.d.uniform!=car.uniform;
-            if(!rebuild && work==subject && revision==work.revision && test==testing && layer==slice && fitting==null) return;
+            if(!rebuild && work==subject && revision==work.revision && test==testing && layer==slice && fitting==fitGuide) return;
+            fitGuide=fitting;
             if(rebuild)
             {
                 if(car!=null) Art.Remove(car.root.gameObject);

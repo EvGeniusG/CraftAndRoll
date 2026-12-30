@@ -25,7 +25,11 @@ namespace CraftAndRoll.Editor
             EditorApplication.playModeStateChanged+=state=>
             {
                 if(state==PlayModeStateChange.ExitingEditMode) Clear();
-                if(state==PlayModeStateChange.EnteredEditMode) Refresh();
+                if(state==PlayModeStateChange.EnteredEditMode)
+                {
+                    SessionState.EraseString(Playtest.Key);
+                    Refresh();
+                }
             };
             AssemblyReloadEvents.beforeAssemblyReload+=Clear;
             Refresh();
@@ -78,6 +82,7 @@ namespace CraftAndRoll.Editor
                 look=EditorGUILayout.Popup("Пилот",look,uniforms);
                 if(EditorGUI.EndChangeCheck()) Refresh();
             }
+            if(GUILayout.Button("Испытать машину на трассе…")) PlaytestWindow.ShowPicker(plan,look);
             if(GUILayout.Button(instance?"Скрыть предпросмотр":"Показать предпросмотр"))
             {
                 if(instance) Clear();
@@ -85,7 +90,7 @@ namespace CraftAndRoll.Editor
             }
         }
         [MenuItem("Craft and Roll/Open Workshop")]
-        static void Open()
+        internal static void Open()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode) return;
             if(SceneManager.GetActiveScene().path!=ScenePath)

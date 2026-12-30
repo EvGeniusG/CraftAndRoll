@@ -6,9 +6,6 @@ namespace CraftAndRoll.Tests
 {
     // One driver for the portable and Unity Edit Mode tests. Only actuates
     // normal player inputs. It cannot change a mission, a pose or a score.
-    [Serializable] public sealed class Example { public Piece[] pieces; }
-    [Serializable] public sealed class Solutions { public Example[] campaign,lab; }
-
     internal sealed class TestPilot
     {
         readonly HashSet<Cue> fired=new HashSet<Cue>();

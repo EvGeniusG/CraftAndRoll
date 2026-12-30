@@ -1,4 +1,4 @@
-using CraftAndRoll.Tests;
+using CraftAndRoll.Editor;
 using System;
 using System.IO;
 using System.Linq;
@@ -47,6 +47,7 @@ internal static partial class Program
         Workshop();
         Persistence();
         Mobile();
+        PlaytestCases();
         Simulations(args);
         Console.WriteLine($"Passed {checks} checks.");
     }

@@ -42,11 +42,24 @@ namespace CraftAndRoll
             lens.useOcclusionCulling=false;
 
             var host=new Services();
-            play=new PlayChannel(gameObject,host);
-            notebook=new Notebook(Application.persistentDataPath,host.Live);
             var data=LoadCatalog();
-            var progress=new Progress(data,notebook.Load(JsonUtility.FromJson<Profile>));
-            host.persist=()=>notebook.Write(JsonUtility.ToJson(progress.d));
+            Progress progress;
+#if UNITY_EDITOR
+            var request=UnityEditor.SessionState.GetString(Playtest.Key,"");
+            Playtest test=null;
+            if(!string.IsNullOrEmpty(request))
+            {
+                test=JsonUtility.FromJson<Playtest>(request);
+                progress=test.MakeProfile(data);
+            }
+            else
+#endif
+            {
+                play=new PlayChannel(gameObject,host);
+                notebook=new Notebook(Application.persistentDataPath,host.Live);
+                progress=new Progress(data,notebook.Load(JsonUtility.FromJson<Profile>));
+                host.persist=()=>notebook.Write(JsonUtility.ToJson(progress.d));
+            }
             audioRig=new SoundBox(transform);
             host.sound=audioRig.Play;
             host.vibrate=SoundBox.Feedback;
@@ -55,6 +68,9 @@ namespace CraftAndRoll
             game=new Session(progress,host,theatre);
             ApplyQuality();
             Resize(true);
+#if UNITY_EDITOR
+            if(test!=null) game.OpenTest(test);
+#endif
             game.Frame(0);
             view.Paint(game.ui);
             host.store?.Invoke("init","","");
@@ -126,7 +142,7 @@ namespace CraftAndRoll
                 game.CancelTouches();
                 game.Persist();
             }
-            play?.Dispose(); play=null;
+            play?.Dispose(); play=null; notebook=null;
             theatre?.Dispose(); theatre=null;
             view?.Dispose(); view=null;
             audioRig?.Dispose(); audioRig=null;
