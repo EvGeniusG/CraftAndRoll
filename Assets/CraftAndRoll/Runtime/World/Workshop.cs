@@ -223,7 +223,7 @@ namespace CraftAndRoll
                 return;
             }
             angle=Lerp(angle,target,reduced?1:1-Exp(-dt*19));
-            zoom=Clamp(zoom,1,2.75f);
+            zoom=Clamp(zoom,1,3.55f);
             float size=Min(scale,Span(angle))*zoom;
             pivot.localScale=Vector3.one*size;
             float dx=(zoom-1)*Width*.556f, dy=(zoom-1)*Width*.671f;

@@ -36,6 +36,7 @@ namespace CraftAndRoll
             {
                 if(sheet!=Sheet.None) Hide();
                 if(mode==Mode.Preview) ToBench();
+                if(Tutorial) Select(Part.Wheel,false);
                 Tell(work.Ready); return;
             }
             ToBench();
@@ -51,6 +52,9 @@ namespace CraftAndRoll
                 // A free drive is unbounded, so only short fixed courses own tapes.
                 if(!room) tape=new Replay(trial);
                 if(Level.IsLab && !room) lab=new Experiment(Level,trial);
+                if(!room && work.Stats.steering==0 && !trial.Has(Part.Rotor) && !trial.Has(Part.Prop) && !trial.Has(Part.Screw)
+                    && Level.segments.Any(s=>s.lane!=0 || s.type=="left" || s.type=="right" || s.type=="slalom"))
+                    Tell("Все оси жёсткие. Чтобы поворачивать, включи руль на оси.");
                 Sound("wind");
             }
             reported=improved=false; earned=0; lastPrize=-10;
@@ -58,6 +62,22 @@ namespace CraftAndRoll
             side=false; overview=scout; accumulator=spinWheel=0; lastRelease=-100;
             CameraStep=1; aim=-1;
             ChooseTarget();
+        }
+
+        // Reset the pose and mechanisms after a missed landing. A return to
+        // the start still belongs to this free drive, with its elapsed time.
+        void Respawn()
+        {
+            if(!Free || trial.status==Result.Won) return;
+            var previous=trial;
+            StartRide(room:true);
+            if(!Free) return;
+            previous.stars.CopyTo(trial.stars,0);
+            trial.collected=previous.collected; trial.time=previous.time;
+            trial.progress=(double)trial.collected/trial.stars.Length;
+            live.Update(trial,0);
+            aim=-1; ChooseTarget(); intro=0;
+            Tell("На старте. Звёзды сохранены");
         }
 
         void ChooseTarget()
@@ -221,10 +241,8 @@ namespace CraftAndRoll
                 case Cmd.Preview: StartRide(scout:true); break;
                 case Cmd.Start: StartRide(); break;
                 case Cmd.ToBench: ToBench(); break;
-                case Cmd.Room:
-                    if(work.Ready!="") Tell(work.Ready);
-                    else StartRide(room:true);
-                    break;
+                case Cmd.Room: StartRide(room:true); break;
+                case Cmd.Respawn: Respawn(); break;
                 case Cmd.Map: overview=!overview; CameraStep=1; break;
                 case Cmd.Scan: break;
                 case Cmd.JumpPreview:

@@ -81,7 +81,7 @@ namespace CraftAndRoll
                 case Sheet.Sandbox: case Sheet.Stock: case Sheet.StockItem: case Sheet.Track:
                 case Sheet.Tile: case Sheet.Transfer: case Sheet.Source:
                     name=SandboxPage(); break;
-                case Sheet.Pause: case Sheet.Result: case Sheet.Debrief: case Sheet.Room: case Sheet.Map:
+                case Sheet.Pause: case Sheet.Result: case Sheet.Debrief: case Sheet.Map:
                     name=RacePage(); break;
                 default: name=ShopPage(); break;
             }

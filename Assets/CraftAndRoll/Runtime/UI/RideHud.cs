@@ -92,7 +92,7 @@ namespace CraftAndRoll
             ui.Icon(185,count.MidY,"star",33,shade:true);
             ui.Text(new Box(205,y,50,50),s.collected+" / "+s.stars.Length,17,Milk);
             ui.Register(count,Cmd.RoomMap);
-            ui.Button(new Box(13,y+72,43,42),Cmd.Retry,icon:"ic-reset");
+            ui.Button(new Box(13,y+72,43,42),Cmd.Respawn,icon:"ic-reset");
             ui.Button(new Box(334,y+72,43,42),Cmd.View,icon:"ic-camera");
             bool air=trial.helm.info.air;
             if(target.HasValue)
@@ -242,8 +242,9 @@ namespace CraftAndRoll
                     ui.Icon(pt.x,pt.y,"ic-down",17,Honey);
                 }
             }
-            var b=Box.At(195,bottom-150,267,39);
-            ui.Button(b,Cmd.Map,TileName(cursor),overview?"ic-camera":"ic-track",Toast,size:15);
+            var b=new Box(15,bottom-173,204,41);
+            ui.Button(b,Cmd.Map,TileName(cursor),overview?"ic-camera":"ic-track",Toast,size:14);
+            ui.Button(new Box(226,b.y,149,41),Cmd.Room,"По комнате","ic-move",Green,size:14);
             var jumps=new Box(41,bottom-123,308,34);
             for(int i=0;i<5;i++)
             {

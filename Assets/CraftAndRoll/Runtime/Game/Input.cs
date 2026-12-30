@@ -12,13 +12,15 @@ namespace CraftAndRoll
             public float began,time;
             public Point start,at;
             public Hit hit;
-            public bool moved,handled,scrolling,world;
+            public bool moved,handled,world,carrying;
+            public Piece source;
         }
         readonly List<Contact> fingers=new List<Contact>(4);
         Point stick,keyboard;
         bool keyboardLift,keyboardDown;
         float scrollVelocity;
         Part? drag;
+        Contact grab;
         Point tip;
         int hover=-1;
 
@@ -30,8 +32,8 @@ namespace CraftAndRoll
 
         public void CancelTouches()
         {
+            CancelDrag();
             fingers.Clear();
-            if(drag.HasValue) drag=null;
             ui.pressed=Cmd.None; hover=-1; scrollVelocity=0;
             stick=keyboard=default;
             keyboardLift=keyboardDown=false;
@@ -40,6 +42,24 @@ namespace CraftAndRoll
                 trial.lifting=false;
                 if(Free) { trial.helm.Input(0,0); trial.helm.descending=false; }
             }
+        }
+
+        // A drag is provisional. Workbench.Move only computes valid destinations.
+        // Leave the original branch attached until one of them is committed.
+        void CancelDrag()
+        {
+            if(grab!=null)
+            {
+                if(grab.source!=null && work.Moving && work.focus==grab.source)
+                    work.Inspect(grab.source);
+                grab.carrying=false;
+            }
+            grab=null; drag=null; hover=-1;
+        }
+        void Drag(Contact p,Part type)
+        {
+            grab=p; p.carrying=true; drag=type;
+            ui.pressed=Cmd.None;
         }
 
         public void KeyAxes(float power,float steering,bool lift,bool lower)
@@ -52,6 +72,8 @@ namespace CraftAndRoll
         {
             if(Finger(id)!=null || fingers.Count>=6 || pt.x<0 || pt.x>390 || pt.y<0 || pt.y>ui.height) return;
             Hit h=ui.HitTest(pt);
+            bool world=(h.cmd==Cmd.None || h.cmd==Cmd.Mount) && (mode==Mode.Build || mode==Mode.Fitting || mode==Mode.Lesson);
+            if(grab!=null && (!world || !grab.world)) return;
             var p=new Contact {id=id,start=pt,at=pt,hit=h,began=now,time=now};
             fingers.Add(p);
             if(Suspended)
@@ -61,12 +83,19 @@ namespace CraftAndRoll
             }
             else
             {
-                p.world=(h.cmd==Cmd.None || h.cmd==Cmd.Mount) && (mode==Mode.Build || mode==Mode.Fitting || mode==Mode.Lesson);
+                p.world=world;
                 if(p.world && OtherWorld(p)!=null)
                 {
+                    CancelDrag();
                     p.moved=OtherWorld(p).moved=true;
                     ui.pressed=Cmd.None;
                     return;
+                }
+                if(mode==Mode.Build && h.cmd==Cmd.None && pt.y<toolsTop && !Tutorial &&
+                    !work.selected.HasValue && !test.HasValue && !work.Moving)
+                {
+                    var source=stage.Pick(pt,out bool helmet);
+                    if(source!=null && !source.locked && !helmet) p.source=source;
                 }
             }
             ui.pressed=p.hit.cmd; ui.pressIndex=h.n;
@@ -118,7 +147,6 @@ namespace CraftAndRoll
                 {
                     ui.scroll=Clamp(ui.scroll-step.y,0,ui.range);
                     scrollVelocity=Clamp(-step.y/delta,-2400,2400);
-                    p.scrolling=true;
                 }
                 return;
             }
@@ -133,6 +161,11 @@ namespace CraftAndRoll
             {
                 Act(Cmd.Steer,Sign(travel.x)); p.handled=true; return;
             }
+            if(p.carrying)
+            {
+                tip=pt; hover=SocketAt(pt,true);
+                return;
+            }
             if(cmd==Cmd.Tray && mode==Mode.Build)
             {
                 var kind=(Part)p.hit.n;
@@ -145,7 +178,8 @@ namespace CraftAndRoll
                 {
                     if(work.Available(kind)<=0) return;
                     Select(kind,false);
-                    drag=work.selected;
+                    if(work.selected!=kind) return;
+                    Drag(p,kind);
                 }
                 tip=pt; hover=SocketAt(pt,true);
                 return;
@@ -155,15 +189,27 @@ namespace CraftAndRoll
             if(other!=null)
             {
                 float a=(old-other.at).Length,b=(pt-other.at).Length;
-                if(a>16 && b>16) zoom=Clamp(zoom*b/a,1,2.75f);
-                pan+=step*.5f;
+                float next=a>16 && b>16?Clamp(zoom*b/a,1,3.55f):zoom;
+                var mid=(old+other.at)*.5f;
+                pan+=step*.5f+(mid-new Point(195,ui.height*.479f)-pan)*(1-next/zoom);
+                zoom=next;
                 return;
             }
-            angle-=step.x*.012f; tilt=Clamp(tilt+step.y*.005f,-.44f,.98f);
+            if(first && p.source!=null && Array.IndexOf(work.car,p.source)>=0)
+            {
+                Reveal(p.source);
+                work.Move(false);
+                Drag(p,p.source.type);
+                tip=pt; hover=-1;
+                return;
+            }
+            if(zoom>1.015f) pan+=step;
+            else { angle-=step.x*.012f; tilt=Clamp(tilt+step.y*.005f,-.44f,.98f); }
         }
 
         int SocketAt(Point pt,bool generous)
         {
+            if(pt.y>toolsTop+9 || pt.y<ui.top+54) return -1;
             float best=Clamp(stage.Unit*(generous?.94f:.48f),generous?33:20,generous?68:34);
             int index=-1;
             for(int i=0;i<work.sockets.Count;i++)
@@ -187,11 +233,20 @@ namespace CraftAndRoll
             var hit=p.hit;
             if(hit.cmd==Cmd.Stick) stick=default;
             if(hit.cmd==Cmd.Power || hit.cmd==Cmd.Descend || hit.cmd==Cmd.Stick) Continuous();
-            if(hit.cmd==Cmd.Tray && drag.HasValue)
+            if(p.carrying && p==grab)
             {
                 int socket=SocketAt(pt,true);
-                drag=null; hover=-1;
-                if(!cancelled && socket>=0) Place(work.sockets[socket]);
+                if(cancelled || socket<0)
+                {
+                    CancelDrag();
+                    if(!cancelled && p.source!=null && work.focus==p.source && DropZone.Contains(pt))
+                        Act(Cmd.Remove);
+                }
+                else
+                {
+                    drag=null; grab=null; hover=-1;
+                    Place(work.sockets[socket]);
+                }
                 return;
             }
             if(cancelled || p.handled || p.moved) return;
@@ -231,8 +286,8 @@ namespace CraftAndRoll
             if(Suspended) ui.scroll=Clamp(ui.scroll-detents*46,0,ui.range);
             else if(mode==Mode.Build || mode==Mode.Lesson || mode==Mode.Fitting)
             {
-                float next=Clamp(zoom+detents*.164f,1,2.75f);
-                pan+=(at-new Point(195,ui.height*.479f))*(1-next/zoom);
+                float next=Clamp(zoom+detents*.164f,1,3.55f);
+                pan+=(at-new Point(195,ui.height*.479f)-pan)*(1-next/zoom);
                 zoom=next;
             }
             else if(mode==Mode.Preview) cursor=Clamp(cursor+detents*2.7f,0,(float)trial.track.finish);

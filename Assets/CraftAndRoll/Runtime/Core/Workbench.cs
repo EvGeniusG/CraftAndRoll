@@ -123,7 +123,7 @@ namespace CraftAndRoll
         }
         public bool Configure(Action<Piece> mutate)
         {
-            if(focus==null || focus.locked) return false;
+            if(focus==null || focus.locked && !focus.Axle) return false;
             var part=focus.Copy();
             mutate(part);
             var next=car.Select(p=>p==focus?part:p).ToArray();

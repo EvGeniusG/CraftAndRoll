@@ -47,7 +47,7 @@ namespace CraftAndRoll
         Inspect,Mounted,Slice,Pin,PinStep,Details,ToggleDrive,ToggleSteer,Rotate,Stage,Probe,Edit,Move,
         Copy,Twin,Remove,ConfirmRemove,Swap,Refit,Before,Apply,Scale,Balance,Home,Tip,
         Start,Preview,Map,Scan,JumpPreview,View,Pause,Resume,Steer,Power,Descend,Stick,Target,RoomMap,
-        Retry,ToBench,Next,Result,Debrief,Replay,Seek,Play,Speed,Event,Locate
+        Retry,Respawn,ToBench,Next,Result,Debrief,Replay,Seek,Play,Speed,Event,Locate
     }
 
     readonly struct Hit

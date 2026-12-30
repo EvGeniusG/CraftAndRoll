@@ -11,7 +11,7 @@ namespace CraftAndRoll
     {
         None,Menu,Levels,Plans,Plan,Lab,Problem,Archive,Settings,Help,Tip,Sandbox,Stock,StockItem,
         Track,Tile,Transfer,Source,Store,Offer,Ad,Drawer,Mounted,Part,Edit,Reset,Remove,Swap,Balance,
-        Pause,Result,Debrief,Room,Map
+        Pause,Result,Debrief,Map
     }
 
     interface IStage
@@ -251,7 +251,8 @@ namespace CraftAndRoll
                     var l=data.lab[labIndex]; var best=save.Record(l.goals[n].id);
                     if(best?.pieces==null) return;
                     if(Level!=l) Load(l);
-                    Hide(); work.Change(best.pieces.Select(p=>p.Copy()).ToArray());
+                    else ToBench();
+                    work.Change(best.pieces.Select(p=>p.Copy()).ToArray());
                     Tell("Машина из журнала на верстаке"); return;
                 case Cmd.Pilot: Hide(); mode=Mode.Outfit; Home(); outfit=D.uniform; return;
                 case Cmd.Style: spin=0; outfit=(n+data.uniforms.Length)%data.uniforms.Length; return;

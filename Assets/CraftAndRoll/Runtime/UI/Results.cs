@@ -16,7 +16,11 @@ namespace CraftAndRoll
                     Primary(Cmd.Resume,"Продолжить","ic-play");
                     Primary(Cmd.Retry,"Заново","ic-reset",face:Green);
                     Primary(Cmd.ToBench,"К сборке","ic-hammer",face:Amber);
-                    if(Free) Link(Cmd.RoomMap,"Карта комнаты","Выбрать цель","ic-track");
+                    if(Free)
+                    {
+                        Link(Cmd.RoomMap,"Карта комнаты","Выбрать цель","ic-track");
+                        Link(Cmd.Respawn,"Вернуться на старт","Сохранить звёзды и время","ic-reset");
+                    }
                     Link(Cmd.Settings,"Настройки",null,"ic-gear");
                     return "Пауза";
                 case Sheet.Map: return MapPage();
@@ -77,7 +81,8 @@ namespace CraftAndRoll
             else
             {
                 Paragraph(judge?.note??trial.fail,15,Cocoa);
-                if(!Free) Link(Cmd.Debrief,"Что случилось",judge?.part!=null?data[judge.part.type].name:"Подсказка к трассе","ic-bulb");
+                if(Free) Primary(Cmd.Respawn,"Вернуться со звёздами","ic-reset");
+                else Link(Cmd.Debrief,"Что случилось",judge?.part!=null?data[judge.part.type].name:"Подсказка к трассе","ic-bulb");
             }
             if(tape!=null) Primary(Cmd.Replay,"Разбор заезда","ic-video",face:Green);
             if(won && Free) Primary(Cmd.Retry,"Ещё раз","ic-reset",face:Green);
@@ -89,23 +94,33 @@ namespace CraftAndRoll
         {
             var room=trial.track.room;
             Paragraph(room.Title,18,Ink,true);
-            Paragraph("Коснись звезды или флага, чтобы направить компас. Порядок выбираешь ты.",15);
-            var board=Row(268);
+            Paragraph("Стрелка показывает твой курс. Коснись звезды или флага, чтобы настроить компас.");
+            var board=Row(room.boat?161:254);
             ui.Face(board,"ui-card");
-            Point Spot(double x,double z)=>new Point(195+(float)x*2.52f,board.MidY+(float)z*2.55f);
-            void FurnitureBox(double x,double z,double w,double d,int tint,string name)
+            // Frame the actual pool for a boat. At the scale of the whole
+            // room the three targets would overlap each other's hit areas.
+            float scale=room.boat?7.53f:2.66f;
+            Point Spot(double x,double z)=>new Point(195+(float)(x-(room.boat?25:0))*scale,board.MidY+(float)z*scale);
+            void Shape(double x,double z,double w,double d,int tint,float alpha=1)
+                => ui.Rect(Box.At(Spot(x,z),(float)w*scale,(float)d*scale),tint,alpha);
+            if(!room.boat)
             {
-                var b=Box.At(Spot(x,z),(float)w*2.52f,(float)d*2.55f);
-                ui.Rect(b,tint,.8f);
-                if(name!=null) ui.Text(b,name,12,Milk,shade:true);
+                Shape(-35,26,34,26,0xa66634);
+                Shape(-35,26,32,24,0xe89c4d);
+                Shape(-33,26,18,16,0x067579);
+                Shape(-47,26,4,19,0x6a3540);
+                Shape(-25,0,24,17,0xaa6437);
+                Shape(-25,0,22,15,0x36538a);
+                Shape(-34,-3.6,3,6,0xffdb9c);
+                Shape(-34,3.6,3,6,0xffdb9c);
+                foreach(var o in trial.track.obstacles)
+                    if(o.kind!="room") Shape(o.x,o.z,o.w,o.d,0xd18c52,.9f);
             }
-            FurnitureBox(-35,26,34,26,0x966040,"Стол");
-            FurnitureBox(-25,0,24,17,0xac6840,"Кровать");
-            FurnitureBox(25,0,36,11,0x3271ad,null);
-            foreach(var o in trial.track.obstacles)
-                if(o.kind!="room") FurnitureBox(o.x,o.z,o.w,o.d,0xd18c52,null);
-            var you=Spot(trial.pilot.x,trial.pilot.z);
-            ui.Pic(Box.At(you,25,25),"ic-right",0x91fdef,turn:-(float)(trial.helm.heading*180/PI),shade:true);
+            Shape(25,0,36.8,11.36,0xf6d1a3);
+            Shape(25,0,36,10.56,0x148db1);
+            if(room.boat)
+                for(int x=8;x<43;x+=2) for(int i=-1;i<=1;i+=2)
+                    Shape(x,i*1.56,1,.11,0x77edff,.79f);
             void Marker(V v,int id)
             {
                 var p=Spot(v.x,v.z);
@@ -115,11 +130,18 @@ namespace CraftAndRoll
             }
             for(int i=0;i<trial.stars.Length;i++) if(!trial.stars[i]) Marker(trial.track.stars[i],i);
             Marker(room.goal,-2);
-            Paragraph("Собрано "+trial.collected+" / "+trial.stars.Length+" · "+Seconds(trial.time),15,Blue);
-            Dual(Cmd.Target,"К звезде",Cmd.Target,"К флагу","star","flag",Green,-2);
-            // The first button means nearest star, including after a manual pin.
-            int k=ui.hits.Count-2;
-            ui.hits[k]=new Hit(ui.hits[k].box,Cmd.Target,-1,true);
+            var you=Spot(trial.pilot.x,trial.pilot.z);
+            you=new Point(Clamp(you.x,board.x+16,board.Right-16),Clamp(you.y,board.y+16,board.Bottom-16));
+            float turn=-(float)(trial.helm.heading*180/PI);
+            ui.Face(Box.At(you,25,25),"ui-disc",tint:0x042733);
+            ui.Pic(Box.At(you,21,21),"ic-right",0x99faff,turn:turn);
+            var best=save.Record(room.Id);
+            string record=best!=null?"   ·   Рекорд "+best.stars+" / "+trial.stars.Length:"";
+            Paragraph("Собрано "+trial.collected+" / "+trial.stars.Length+"   ·   "+Seconds(trial.time)+record,15,Blue);
+            var controls=Row(47,15);
+            ui.Button(controls.Part(0,2,10),Cmd.Target,"К звезде","star",Amber,-1,15);
+            ui.Button(controls.Part(1,2,10),Cmd.Target,"К флагу","flag",Green,-2,15);
+            Primary(Cmd.Resume,"Продолжить","ic-play");
             for(int i=0;i<trial.stars.Length;i++)
             {
                 if(trial.stars[i]) continue;

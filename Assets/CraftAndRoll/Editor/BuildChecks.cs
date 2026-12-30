@@ -89,7 +89,15 @@ namespace CraftAndRoll.Editor
                 game.Frame(0);
                 void Tap(Cmd cmd)
                 {
-                    var p=game.ui.hits.First(h=>h.cmd==cmd).box.Center;
+                    var hit=game.ui.hits.First(h=>h.cmd==cmd);
+                    var p=hit.box.Center;
+                    if(hit.scroll)
+                    {
+                        game.ui.scroll=Mathf.Clamp(p.y-game.ui.window.h*.5f,0,game.ui.range);
+                        game.Frame(.001f);
+                        p=new Point(p.x,p.y+game.ui.window.y-game.ui.scroll);
+                    }
+                    Expect(game.ui.HitTest(p).cmd==cmd,"Obstructed control "+cmd);
                     Expect(p.x>0 && p.x<390 && p.y>0 && p.y<844,"Off-screen control "+cmd);
                     game.Down(1,p); game.Up(1,p); game.Frame(.016f);
                 }

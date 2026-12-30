@@ -75,6 +75,7 @@ internal static partial class Program
 
     static void Mobile()
     {
+        DragTests();
         var scene=new TouchStage();
         var state=new Progress(data);
         int writes=0,feedback=0;
@@ -183,9 +184,61 @@ internal static partial class Program
         Check(g.trial.helm.throttle>.5 && g.trial.helm.steering>.4 && g.trial.lifting,"multi-touch steering and lift");
         g.Up(2,up); g.Up(1,joy); For(.2f); Check(!g.trial.lifting && g.trial.helm.throttle==0,"finger release");
         Click(Cmd.RoomMap); Click(Cmd.Target,-2); Check(g.aim==-2,"compass");
+        var aircraft=g.trial; aircraft.stars[2]=true; aircraft.collected=1;
+        Click(Cmd.Respawn);
+        Check(g.trial!=aircraft && g.Free && g.trial.stars[2] && g.trial.collected==1 && g.trial.time>=aircraft.time &&
+            g.aim!=2 && g.picture.stars==4,"return to start keeps room stars and clock");
+        Click(Cmd.Pause); Click(Cmd.Retry);
+        Check(g.Free && g.trial.collected==0 && g.trial.time<.06,"restart clears free ride");
         Click(Cmd.Pause); Click(Cmd.ToBench);
         Check(g.mode==Mode.Build && g.trial==null && g.Level.slug=="bee","return to original drawing");
         Console.WriteLine($"Touch: gameplay, replay, garage, commerce, free flight, {lessons} blueprint steps.");
+    }
+
+    static void DragTests()
+    {
+        var scene=new TouchStage();
+        var g=new Session(new Progress(data),new Services(),scene);
+        g.Resize(844);
+        g.Frame(.016f);
+        Tap(g,Cmd.Mount);
+        scene.pick=g.work.car.Single(p=>p.Axle && p.locked);
+        var axle=new Point(86,390);
+        g.Down(6,axle); g.Up(6,axle);
+        Tap(g,Cmd.ToggleSteer);
+        Check(g.work.focus.locked && g.work.focus.steer,"tune a starter axle");
+        Tap(g,Cmd.ToggleDrive);
+        Check(g.work.focus.locked && !g.work.focus.drive && !g.work.Remove(),"lock secures position only");
+        g.Act(Cmd.Lab); g.Act(Cmd.Problem,0); g.Act(Cmd.UseLab);
+        Piece[] original={new Piece(Part.Truss,new Cell(1)),new Piece(Part.Truss,new Cell(1,1))};
+        Check(g.work.Change(original),"two-block branch");
+        var origin=new Point(104,357);
+        var trash=new Point(186,720);
+        void PickUp()
+        {
+            scene.pick=original[0]; g.Frame(.016f);
+            g.Down(6,origin);
+            g.Move(6,origin+new Point(10,4)); g.Frame(.016f);
+            Check(g.work.Moving && g.work.car.SequenceEqual(original),"pickup is provisional");
+        }
+        PickUp();
+        var socket=g.work.sockets.FindIndex(p=>p.x==4 && p.y==0 && p.z==0);
+        var at=Button(g,Cmd.Mount,socket);
+        g.Move(6,at); g.Up(6,at); g.Frame(.016f);
+        Check(!g.work.Moving && g.work.car.All(p=>p.x==4) && g.work.focus==g.work.car[0],"direct branch drop");
+        Tap(g,Cmd.Undo);
+        Check(g.work.car.SequenceEqual(original),"relocation is one history entry");
+        PickUp(); g.Up(6,trash,true);
+        Check(g.work.car.SequenceEqual(original) && !g.work.Moving,"cancelled removal");
+        PickUp();
+        var rightHand=origin+new Point(110,0);
+        g.Down(9,rightHand); g.Move(9,rightHand+new Point(69,0));
+        g.Up(9,rightHand+new Point(69,0)); g.Up(6,origin);
+        Check(g.zoom>1.5 && g.work.car.SequenceEqual(original) && !g.work.Moving,"pinch cancels a carried branch");
+        g.Home(); PickUp(); g.Move(6,trash); g.Up(6,trash);
+        Check(g.sheet==Sheet.Remove && !g.work.Moving,"confirm a branch before removal");
+        Tap(g,Cmd.ConfirmRemove); Check(g.work.car.Length==0,"drag to parts tray");
+        Tap(g,Cmd.Undo); Check(g.work.car.SequenceEqual(original),"undo subtree removal");
     }
 
     static void Persistence()

@@ -177,19 +177,19 @@ namespace CraftAndRoll
                 var end=new Box(286,row.y,93,43);
                 if(work.Moving && work.copy) ui.Button(end,Cmd.Twin,"На борт","ic-mirror",Green,size:13,enabled:work.Twin!=null);
                 else if(work.Moving) ui.Button(end,Cmd.Mounted,"Детали","ic-drawer",size:13);
-                else ui.Button(end,Cmd.Mirror,"×2","ic-mirror",work.mirror?Green:Amber,size:17,enabled:work.Available(work.selected.Value)>1);
+                else ui.Button(end,Cmd.Mirror,"×2","ic-mirror",work.mirror?Green:Amber,size:17,enabled:work.mirror || work.Available(work.selected.Value)>1);
                 return;
             }
             if(p!=null)
             {
                 ui.Button(new Box(11,row.y,43,43),Cmd.Clear,icon:"ic-close");
                 var middle=new Box(62,row.y,207,43);
-                if(p.locked) ui.Button(middle,Cmd.Details,"В основе","ic-lock",Slim,(int)p.type,14);
-                else if(p.Axle)
+                if(p.Axle)
                 {
                     ui.Button(middle.Part(0,2),Cmd.ToggleDrive,p.drive?"Привод":"Накат","ic-fast",p.drive?Green:Amber,size:14);
                     ui.Button(middle.Part(1,2),Cmd.ToggleSteer,p.steer?"Рулит":"Жёстко","ic-turn",p.steer?Green:Amber,size:14);
                 }
+                else if(p.locked) ui.Button(middle,Cmd.Details,"В основе","ic-lock",Slim,(int)p.type,14);
                 else if(p.type.IsLink() || p.type==Part.Latch)
                 {
                     if(p.type==Part.Latch) ui.Button(middle.Part(0,2),Cmd.Stage,"Этап "+p.Stage,"ic-drawer",size:14);
@@ -221,10 +221,19 @@ namespace CraftAndRoll
                 ui.Button(new Box(277,row.y,101,43),sand?Cmd.Track:Cmd.Preview,sand?"Трасса":"Маршрут","ic-track",Slim,size:14);
             }
         }
+        Box DropZone=>new Box(6,ui.bottom-166,378,99);
         void Tray()
         {
             float y=ui.bottom-166;
-            ui.Face(new Box(6,y,378,99),"ui-tray");
+            ui.Face(DropZone,"ui-tray");
+            if(grab?.source!=null)
+            {
+                var drop=DropZone.Inset(15,14);
+                bool hit=DropZone.Contains(tip);
+                ui.Face(drop,hit?Go:Plate);
+                ui.Pair(drop,hit?"Отпусти, чтобы снять":"Сюда, чтобы снять","ic-trash",17,Milk,false,true,iconSize:29);
+                return;
+            }
             bool pages=LastPage>0;
             if(pages)
             {

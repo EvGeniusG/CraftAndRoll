@@ -73,7 +73,7 @@ namespace CraftAndRoll
             if(g.Free)
             {
                 if(Press(KeyCode.M)) {g.Act(Cmd.RoomMap); return;}
-                if(Press(KeyCode.C)) {g.Act(Cmd.Retry); return;}
+                if(Press(KeyCode.C)) {g.Act(Cmd.Respawn); return;}
             }
             else
             {
